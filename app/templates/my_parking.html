@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center mb-4 ps-2">
+                <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-3 me-3"
+                    style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
+                    🅿️
+                </div>
+                <div>
+                    <h3 class="fw-bold mb-0">My Parking</h3>
+                    <p class="text-muted mb-0">Track your active parking session</p>
+                </div>
+            </div>
+
+            {% if parked_spot %}
+            <div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
+                <div class="card-body p-0">
+                    <div class="row g-0">
+                        <div
+                            class="col-md-5 bg-primary bg-opacity-10 d-flex flex-column align-items-center justify-content-center py-5">
+                            <h1 class="display-1 fw-bold text-primary mb-0">{{ parked_spot.spot_number }}</h1>
+                            <p class="fs-5 text-primary opacity-75 fw-bold mb-0">Level {{ parked_spot.floor }}</p>
+                        </div>
+                        <div class="col-md-7 p-4 bg-white">
+                            <div class="mb-4">
+                                <h5 class="fw-bold text-dark border-bottom pb-2 mb-3">Session Details</h5>
+                                <div class="row g-3">
+                                    <div class="col-6">
+                                        <label
+                                            class="small text-muted text-uppercase fw-bold ls-wider d-block mb-1">Vehicle</label>
+                                        <p class="fw-bold mb-0">{{ current_user.vehicle_type }} ({{
+                                            current_user.license_plate }})</p>
+                                    </div>
+                                    <div class="col-6">
+                                        <label
+                                            class="small text-muted text-uppercase fw-bold ls-wider d-block mb-1">Status</label>
+                                        <span class="badge bg-success rounded-pill px-3">Active</span>
+                                    </div>
+                                    <div class="col-12">
+                                        <label
+                                            class="small text-muted text-uppercase fw-bold ls-wider d-block mb-1">Parked
+                                            Since</label>
+                                        <p class="fw-bold mb-0">{{ active_session.start_time.strftime('%Y-%m-%d
+                                            %H:%M:%S') if active_session else 'N/A' }}</p>
+                                    </div>
+                                    {% if active_session and active_session.planned_end_time %}
+                                    <div class="col-12">
+                                        <label class="small text-muted text-uppercase fw-bold d-block mb-1">Planned end</label>
+                                        <p class="fw-bold mb-2"><span class="pa-time" data-iso="{{ active_session.planned_end_time.isoformat() }}Z"></span></p>
+                                        <form method="post" action="{{ url_for('main.extend_session') }}" class="d-flex gap-2">
+                                            <select name="hours" class="form-select form-select-sm w-auto">
+                                                <option value="1">+1 hour</option><option value="2">+2 hours</option>
+                                                <option value="4">+4 hours</option><option value="8">+8 hours</option>
+                                            </select>
+                                            <button class="btn btn-sm btn-outline-primary">Extend</button>
+                                        </form>
+                                        <script>document.querySelectorAll('.pa-time').forEach(function (el) { if (!el.textContent) el.textContent = new Date(el.dataset.iso).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }); });</script>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="d-grid gap-2">
+                                <a href="{{ url_for('main.index', locate=parked_spot.id) }}"
+                                    class="btn btn-primary rounded-pill py-2 fw-bold shadow-sm">
+                                    📍 Locate on Dashboard
+                                </a>
+                                <a href="{{ url_for('main.unpark') }}"
+                                    class="btn btn-outline-danger rounded-pill py-2 fw-bold"
+                                    onclick="return confirm('Are you sure you want to unpark your vehicle?')">
+                                    🚗 Unpark Vehicle
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="card shadow-sm border-0 rounded-4 p-5 text-center bg-white">
+                <div class="bg-light rounded-circle p-4 d-inline-block mx-auto mb-4"
+                    style="width: 100px; height: 100px;">
+                    <span style="font-size: 3rem;">🔍</span>
+                </div>
+                <h4 class="fw-bold">No Active Parking</h4>
+                <p class="text-muted mb-4">You don't have any vehicle parked currently. Head over to the dashboard to
+                    find a spot!</p>
+                <div>
+                    <a href="{{ url_for('main.index') }}" class="btn btn-primary rounded-pill px-5 py-2 fw-bold">
+                        Go to Dashboard
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .ls-wider {
+        letter-spacing: 0.08em;
+    }
+</style>
+{% endblock %}

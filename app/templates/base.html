@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ title }} - Project-ParkSpot</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <style>
+        body {
+            background-color: #f0f2f5;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 14px;
+            color: #334155;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        h3 {
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+
+        h4 {
+            font-size: 1.05rem;
+            font-weight: 600;
+        }
+
+        h5 {
+            font-size: 0.95rem;
+            font-weight: 600;
+        }
+
+        h6 {
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .wrapper {
+            display: flex;
+            width: 100%;
+        }
+
+        #sidebar {
+            width: 250px;
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            z-index: 999;
+            background: #fff;
+            color: #333;
+            transition: all 0.3s;
+            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.05);
+        }
+
+        #content {
+            width: 100%;
+            padding: 20px;
+            min-height: 100vh;
+            transition: all 0.3s;
+        }
+
+        .with-sidebar #content {
+            width: calc(100% - 250px);
+            margin-left: 250px;
+        }
+
+        /* Collapsed Sidebar Styles */
+        #sidebar.collapsed {
+            margin-left: -250px;
+        }
+
+        .wrapper.sidebar-collapsed #content {
+            width: 100%;
+            margin-left: 0;
+        }
+
+        /* Toggle Button Styles */
+        #sidebarCollapse {
+            position: fixed;
+            left: 250px;
+            top: 20px;
+            z-index: 1000;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-left: none;
+            border-radius: 0 5px 5px 0;
+            padding: 5px 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 2px 0 5px rgba(0, 0, 0, 0.05);
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .sidebar-collapsed #sidebarCollapse {
+            left: 0;
+        }
+
+        #sidebarCollapse i {
+            transition: transform 0.3s;
+        }
+
+        .sidebar-collapsed #sidebarCollapse i {
+            transform: rotate(180deg);
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background: #0d6efd;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .sidebar-header h3 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        ul.components {
+            padding: 20px 0;
+            list-style: none;
+        }
+
+        ul.components li {
+            padding: 10px 20px;
+        }
+
+        ul.components li a {
+            color: #555;
+            text-decoration: none;
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        ul.components li.active,
+        ul.components li a:hover {
+            color: #0d6efd;
+            background: #e9ecef;
+            border-right: 4px solid #0d6efd;
+        }
+
+        .btn-logout {
+            width: 90%;
+            margin: 20px auto;
+            display: block;
+        }
+
+        /* Smooth Transitions */
+        #sidebar,
+        #content,
+        #sidebarCollapse,
+        .wrapper {
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                left 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+    </style>
+    <!-- Immediate Sidebar State Application -->
+    <script>
+        (function () {
+            const sidebarState = localStorage.getItem('sidebarState');
+            if (sidebarState === 'collapsed') {
+                document.documentElement.classList.add('sidebar-is-collapsed');
+            }
+        })();
+    </script>
+</head>
+
+<body>
+
+    <div class="wrapper {% if current_user.is_authenticated %}with-sidebar{% endif %}">
+        <script>
+            if (localStorage.getItem('sidebarState') === 'collapsed') {
+                document.currentScript.parentElement.classList.add('sidebar-collapsed');
+            }
+        </script>
+        <!-- Sidebar -->
+        {% if current_user.is_authenticated %}
+        <button type="button" id="sidebarCollapse" class="btn btn-light shadow-sm">
+            <i>◀</i>
+        </button>
+        <nav id="sidebar">
+            <script>
+                if (localStorage.getItem('sidebarState') === 'collapsed') {
+                    document.currentScript.parentElement.classList.add('collapsed');
+                }
+            </script>
+            <div class="sidebar-header d-flex justify-content-between align-items-center">
+                <h3 class="mb-0">🅿️ Project-ParkSpot</h3>
+                {% if current_user.is_authenticated and current_user.role == 'admin' %}
+                <div class="dropdown">
+                    <button class="btn btn-link link-dark p-0 position-relative" type="button" id="notificationBtn"
+                        data-bs-toggle="dropdown" aria-expanded="false" style="text-decoration: none;">
+                        <span style="font-size: 1.2rem;">🔔</span>
+                        <span id="notif-badge"
+                            class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none"
+                            style="font-size: 0.6rem; padding: 0.25em 0.5em;">
+                            0
+                        </span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-0 mt-3" id="notif-list"
+                        style="width: 320px; max-height: 450px; overflow-y: auto; overflow-x: hidden;">
+                        <li>
+                            <div
+                                class="dropdown-header border-bottom py-3 px-4 d-flex justify-content-between align-items-center bg-light">
+                                <h6 class="mb-0 fw-bold text-dark" style="letter-spacing: 0.02em;">Notifications</h6>
+                                <span id="notif-count-pill" class="badge bg-primary rounded-pill small">0 New</span>
+                            </div>
+                        </li>
+                        <div id="notif-items" class="py-1">
+                            <li>
+                                <div class="p-5 text-center text-muted">
+                                    <div class="fs-1 mb-2">📭</div>
+                                    <p class="small mb-0">No new updates</p>
+                                </div>
+                            </li>
+                        </div>
+                        <li class="border-top">
+                            <button class="dropdown-item text-center py-3 fw-bold text-primary small transition-all"
+                                onclick="markAllAsRead(event)"
+                                style="border-bottom-left-radius: 16px; border-bottom-right-radius: 16px;">
+                                Mark all as read
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+
+            <ul class="components">
+                <li class="{% if request.endpoint == 'main.index' %}active{% endif %}">
+                    <a href="{{ url_for('main.index') }}">📊 Dashboard</a>
+                </li>
+                {% if current_user.is_authenticated %}
+                <li class="{% if request.endpoint == 'main.my_parking' %}active{% endif %}">
+                    <a href="{{ url_for('main.my_parking') }}">🅿️ My Parking</a>
+                </li>
+<li class="{% if request.endpoint == 'main.park_map' %}active{% endif %}">
+                    <a href="{{ url_for('main.park_map') }}">🗺️ Park Map</a>
+                </li>
+                <li class="{% if request.endpoint == 'main.profile' %}active{% endif %}">
+                    <a href="{{ url_for('main.profile') }}">👤 My Profile</a>
+                </li>
+                {% endif %}
+
+                {% if current_user.is_authenticated and current_user.role == 'admin' %}
+                <li class="{% if request.endpoint == 'main.admin' %}active{% endif %}">
+                    <a href="{{ url_for('main.admin') }}">🛠️ Admin panel</a>
+                </li>
+                {% endif %}
+            </ul>
+
+            <div class="mt-auto">
+                {% if current_user.is_authenticated %}
+                <div class="text-center mb-3">
+                    <small>Logged as: <b>{{ current_user.username }}</b></small>
+                </div>
+                <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger btn-logout">Logout</a>
+                {% else %}
+                <a href="{{ url_for('auth.login') }}" class="btn btn-primary btn-logout">Login</a>
+                {% endif %}
+            </div>
+        </nav>
+        {% endif %}
+
+        <!-- Page Content -->
+        <div id="content">
+            <!-- Messages -->
+            {% with messages = get_flashed_messages(category_filter=["success", "danger", "warning", "info"]) %}
+            {% if messages %}
+            {% for message in messages %}
+            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            {% if parking_alert %}
+            <div class="alert alert-{{ 'danger' if parking_alert.overdue else 'warning' }} d-flex flex-wrap align-items-center justify-content-between gap-2" role="alert">
+                <div>
+                    ⏰ <b>{{ parking_alert.spot }}</b>:
+                    {% if parking_alert.overdue %}your planned parking time ended. The spot is released automatically at
+                    {% else %}your planned parking time ends at <b class="pa-time" data-iso="{{ parking_alert.end_iso }}"></b>. It is released automatically at
+                    {% endif %}
+                    <b class="pa-time" data-iso="{{ parking_alert.release_iso }}"></b> if you do not extend or unpark.
+                </div>
+                <div class="d-flex gap-2">
+                    <form method="post" action="{{ url_for('main.extend_session') }}" class="d-inline">
+                        <input type="hidden" name="hours" value="1">
+                        <button class="btn btn-sm btn-dark">Extend 1 hour</button>
+                    </form>
+                    <a href="{{ url_for('main.unpark') }}" class="btn btn-sm btn-outline-dark">Unpark now</a>
+                </div>
+            </div>
+            <script>
+                document.querySelectorAll('.pa-time').forEach(function (el) {
+                    el.textContent = new Date(el.dataset.iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                });
+            </script>
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    {% if current_user.is_authenticated %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const sidebar = document.getElementById('sidebar');
+            const wrapper = document.querySelector('.wrapper');
+            const sidebarCollapse = document.getElementById('sidebarCollapse');
+
+            if (sidebarCollapse) {
+                sidebarCollapse.addEventListener('click', function () {
+                    const isCollapsed = sidebar.classList.toggle('collapsed');
+                    wrapper.classList.toggle('sidebar-collapsed');
+                    localStorage.setItem('sidebarState', isCollapsed ? 'collapsed' : 'expanded');
+                });
+            }
+
+            {% if current_user.role == 'admin' %}
+            // Notification Logic
+            const fetchNotifications = async () => {
+                try {
+                    const res = await fetch('/notifications');
+                    const data = await res.json();
+                    const container = document.getElementById('notif-items');
+                    const badge = document.getElementById('notif-badge');
+                    const countPill = document.getElementById('notif-count-pill');
+
+                    const unread = data.filter(n => !n.is_read).length;
+                    if (unread > 0) {
+                        badge.innerText = unread;
+                        badge.classList.remove('d-none');
+                        if (countPill) countPill.innerText = `${unread} New`;
+                    } else {
+                        badge.classList.add('d-none');
+                        if (countPill) countPill.innerText = `All Caught Up`;
+                    }
+
+                    if (data.length === 0) {
+                        container.innerHTML = `
+                            <li>
+                                <div class="p-5 text-center text-muted">
+                                    <div class="fs-1 mb-2">📭</div>
+                                    <p class="small mb-0">No activity yet</p>
+                                </div>
+                            </li>`;
+                    } else {
+                        container.innerHTML = data.map(n => {
+                            const isOccupied = n.message.toLowerCase().includes('occupied') || n.message.toLowerCase().includes('assigned');
+                            const icon = isOccupied ? '🅿️' : '🚗';
+                            const bgColor = isOccupied ? 'bg-primary-subtle' : 'bg-success-subtle';
+                            const iconColor = isOccupied ? 'text-primary' : 'text-success';
+
+                            // Highlight keywords
+                            const formattedMsg = n.message.replace(/(User \w+|spot \w+)/gi, '<strong>$1</strong>');
+
+                            return `
+                            <li>
+                                <div class="dropdown-item px-4 py-3 border-bottom transition-all ${n.is_read ? 'opacity-75' : 'bg-light-subtle'}" style="white-space: normal;">
+                                    <div class="d-flex align-items-start">
+                                        <div class="${bgColor} ${iconColor} rounded-circle p-2 me-3 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; flex-shrink: 0; font-size: 1rem;">
+                                            ${icon}
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                                <span class="small text-muted" style="font-size: 0.7rem;">${n.timestamp}</span>
+                                                ${!n.is_read ? '<span class="badge bg-primary rounded-circle p-1" style="width: 6px; height: 6px;"> </span>' : ''}
+                                            </div>
+                                            <p class="mb-0 text-dark" style="font-size: 0.85rem; line-height: 1.5; font-weight: 500;">
+                                                ${formattedMsg}
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </li>`;
+                        }).join('');
+                    }
+                } catch (err) { console.error('Notif fetch error:', err); }
+            };
+
+            window.markAllAsRead = async (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                try {
+                    await fetch('/notifications/read', { method: 'POST' });
+                    fetchNotifications();
+                } catch (err) { console.error('Mark read error:', err); }
+            };
+
+            const notifBtn = document.getElementById('notificationBtn');
+            if (notifBtn) {
+                notifBtn.addEventListener('show.bs.dropdown', fetchNotifications);
+                fetchNotifications();
+                setInterval(fetchNotifications, 15000); // 15 seconds
+            }
+            {% endif %}
+        });
+    </script>
+    {% endif %}
+</body>
+
+</html>

@@ -1,0 +1,47 @@
+.parking-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+    gap: 10px;
+}
+
+.spot {
+    height: 80px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-weight: bold;
+    transition: transform 0.2s;
+}
+
+.spot:hover {
+    transform: scale(1.05);
+}
+
+.spot.free {
+    background-color: #d4edda; /* Green */
+    color: #155724;
+}
+
+.spot.occupied {
+    background-color: #f8d7da; /* Red */
+    color: #721c24;
+}
+
+.spot.blocked {
+    background-color: #e2e3e5; /* Gray */
+    color: #383d41;
+}
+
+.spot.my-car {
+    background-color: #cce5ff !important; /* Blue */
+    color: #004085;
+    border: 2px solid #004085;
+}
+
+.icon {
+    font-size: 1.5em;
+}

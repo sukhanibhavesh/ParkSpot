@@ -1,0 +1,991 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid pb-5 px-4" style="background-color: #f8f9fc; min-height: 100vh;">
+    <!-- Header -->
+    <div class="row align-items-center mb-4 pt-3 text-center">
+        <div class="col-12">
+            <h1 class="text-dark mb-1">Dashboard</h1>
+            <p class="text-muted mb-0">Interactive campus parking overview</p>
+        </div>
+    </div>
+
+    {% if parked_spot %}
+    <div class="row justify-content-center mb-4">
+        <div class="col-xl-10">
+            <div
+                class="alert alert-primary border-0 shadow-sm rounded-4 p-3 d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center">
+                    <span class="fs-4 me-3">📍</span>
+                    <div>
+                        <p class="mb-0 fw-bold">Your vehicle is parked at spot <span class="badge bg-primary fs-6">{{
+                                parked_spot.spot_number }}</span></p>
+                        <small class="opacity-75">Located on Level {{ parked_spot.floor }}</small>
+                    </div>
+                </div>
+                <button onclick="locateSpot({{ parked_spot.id }})"
+                    class="btn btn-primary btn-sm px-4 rounded-pill fw-bold">
+                    Locate My Spot
+                </button>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Admin Global Stats Row -->
+    {% if current_user.role == 'admin' %}
+    <div class="row g-3 mb-4">
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+                <div class="card-body p-2 bg-white border-start border-primary border-5">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 me-2">
+                            <div class="bg-primary bg-opacity-10 text-primary rounded-3 p-2">🚗</div>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">Free car spots</h6>
+                            <h3 class="mb-0" id="kpi-free-cars" style="font-size: 1.5rem;">{{ all_free_cars }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+                <div class="card-body p-2 bg-white border-start border-success border-5">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 me-2">
+                            <div class="bg-success bg-opacity-10 text-success rounded-3 p-2">🏍️</div>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">Free bike spots</h6>
+                            <h3 class="mb-0" id="kpi-free-bikes" style="font-size: 1.5rem;">{{ all_free_bikes }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+                <div class="card-body p-2 bg-white border-start border-danger border-5">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 me-2">
+                            <div class="bg-danger bg-opacity-10 text-danger rounded-3 p-2">🔒</div>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">Occupied now</h6>
+                            <h3 class="mb-0" id="kpi-occupied" style="font-size: 1.5rem;">{{ all_occupied }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-3 col-md-6">
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+                <div class="card-body p-2 bg-white border-start border-warning border-5">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-shrink-0 me-2">
+                            <div class="bg-warning bg-opacity-10 text-warning rounded-3 p-2">🚫</div>
+                        </div>
+                        <div>
+                            <h6 class="text-muted mb-1">Blocked / Maintenance</h6>
+                            <h3 class="mb-0" id="kpi-blocked" style="font-size: 1.5rem;">{{ all_blocked }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Separate Control Islands -->
+    <div class="map-wrapper mx-auto" style="max-width: 1200px;">
+        <div class="d-flex justify-content-between align-items-center mb-5">
+            <!-- Left Island: Type Filtering -->
+            <div class="nav-island">
+                <button type="button" id="btn-cars" onclick="filterType('cars')" class="nav-btn nav-btn-blue active">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                        <path
+                            d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.85 7h10.29l1.04 3H5.81l1.04-3zM19 19H5v-4h14v4zM7.5 15C6.67 15 6 15.67 6 16.5S6.67 18 7.5 18 9 17.33 9 16.5 8.33 15 7.5 15zm9 0c-.83 0-1.5.67-1.5 1.5s.67 1.5 1.5 1.5 1.5-.67 1.5-1.5-.67-1.5-1.5-1.5z">
+                        </path>
+                    </svg>
+                    Car Parking
+                </button>
+                <button type="button" id="btn-bikes" onclick="filterType('bikes')" class="nav-btn nav-btn-blue">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                        <path
+                            d="M15.5 5.5c1.1 0 2 .9 2 2s-.9 2-2 2-2-.9-2-2 .9-2 2-2zM5 16c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm14 0c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm-5.5-3.5c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM5 10V8h14v2h-3.5l-2.22 2H10.72L8.5 10H5z">
+                        </path>
+                    </svg>
+                    Bike Parking
+                </button>
+                <button type="button" id="btn-all" onclick="filterType('all')" class="nav-btn nav-btn-blue">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                        <path
+                            d="M4 11h5V5H4v6zm0 7h5v-5H4v5zm6 0h5v-5h-5v5zm6 0h5v-5h-5v5zm-6-7h5V5h-5v6zm6-6v6h5V5h-5z">
+                        </path>
+                    </svg>
+                    All Spots
+                </button>
+            </div>
+
+            <!-- Right Island: Level Selection -->
+            <div class="nav-island">
+                <a href="{{ url_for('main.index', floor=1) }}"
+                    class="nav-btn nav-btn-purple {% if current_floor == 1 %}active{% endif %}">Level 1</a>
+                <a href="{{ url_for('main.index', floor=2) }}"
+                    class="nav-btn nav-btn-purple {% if current_floor == 2 %}active{% endif %}">Level 2</a>
+                <a href="{{ url_for('main.index', floor=3) }}"
+                    class="nav-btn nav-btn-purple {% if current_floor == 3 %}active{% endif %}">Level 3</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Entrance Badge -->
+    <div class="text-center mb-4">
+        <div class="badge bg-primary px-4 py-2 shadow-sm" style="font-size: 14px; font-weight: 500;">Entrance - Level {{
+            current_floor }}</div>
+    </div>
+
+    <div class="map-wrapper mx-auto" style="max-width: 1200px;">
+        <div id="section-cars">
+            <!-- Car Parking Area -->
+            <div class="d-flex align-items-center mb-4">
+                <div class="bg-primary text-white rounded-3 p-2 me-3">
+                    <i class="fs-4">🚗</i>
+                </div>
+                <div>
+                    <h4 class="fw-bold mb-0">Car Parking Area</h4>
+                    <small class="text-muted">{{ car_spots|length }} Total Spots</small>
+                </div>
+            </div>
+
+            <div class="row gx-4 gy-4 justify-content-center mb-5">
+                {% set car_sections = ['A', 'B'] %}
+                {% for section in car_sections %}
+                <div class="col-md-5">
+                    <div class="section-card shadow-sm p-4 bg-white rounded-5 border-0">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div class="small ls-wider" style="font-size: 14px; font-weight: 500;">Section {{ section }}
+                            </div>
+                            <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle"
+                                style="font-size: 12px; font-weight: 500;">4-wheeler</span>
+                        </div>
+                        <div class="horizontal-spot-grid">
+                            {% for spot in car_spots if section in spot.spot_number %}
+                            <div class="spot-card {{ spot.status }} {% if my_spot and my_spot.id == spot.id %}my-spot{% endif %} spot-trigger"
+                                data-id="{{ spot.id }}" data-num="{{ spot.spot_number }}"
+                                data-status="{{ spot.status }}" data-type="{{ spot.spot_type }}"
+                                data-occupant="{{ spot.occupant.username if spot.occupant else 'N/A' }}"
+                                data-plate="{{ spot.occupant.license_plate if spot.occupant else 'N/A' }}"
+                                data-blocked-at="{{ spot.blocked_at.isoformat() if spot.blocked_at else '' }}"
+                                data-blocked-until="{{ spot.blocked_until.isoformat() if spot.blocked_until else '' }}">
+                                <div class="spot-inner">
+                                    <span class="spot-label">{{ spot.spot_number.split('-')[-1][1:] }}</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div id="divider-all" class="d-none">
+            <!-- Central Divider -->
+            <div class="position-relative my-5">
+                <div class="divider-line"></div>
+                <div class="transition-zone-label badge bg-dark text-white border-0 py-2 px-4 shadow">
+                    CENTRAL DIVIDER - TRANSITION ZONE
+                </div>
+            </div>
+        </div>
+
+        <div id="section-bikes" class="d-none">
+            <!-- Two-Wheeler Parking Area -->
+            <div class="d-flex align-items-center mb-4">
+                <div class="bg-success text-white rounded-3 p-2 me-3">
+                    <i class="fs-4">🏍️</i>
+                </div>
+                <div>
+                    <h4 class="fw-bold mb-0">Two-Wheeler Parking Area</h4>
+                    <small class="text-muted">{{ bike_spots|length }} Total Spots</small>
+                </div>
+            </div>
+
+            <div class="row gx-4 gy-4 justify-content-center">
+                {% set bike_sections = ['C', 'D'] %}
+                {% for section in bike_sections %}
+                <div class="col-md-5">
+                    <div class="section-card shadow-sm p-4 bg-white rounded-5 border-0">
+                        <div class="d-flex justify-content-between align-items-center mb-4">
+                            <div class="small ls-wider" style="font-size: 14px; font-weight: 500;">Section {{ section }}
+                            </div>
+                            <span class="badge rounded-pill bg-success-subtle text-success border border-success-subtle"
+                                style="font-size: 12px; font-weight: 500;">2-wheeler</span>
+                        </div>
+                        <div class="horizontal-spot-grid">
+                            {% for spot in bike_spots if section in spot.spot_number %}
+                            <div class="spot-card bike {{ spot.status }} {% if my_spot and my_spot.id == spot.id %}my-spot{% endif %} spot-trigger"
+                                data-id="{{ spot.id }}" data-num="{{ spot.spot_number }}"
+                                data-status="{{ spot.status }}" data-type="{{ spot.spot_type }}"
+                                data-occupant="{{ spot.occupant.username if spot.occupant else 'N/A' }}"
+                                data-plate="{{ spot.occupant.license_plate if spot.occupant else 'N/A' }}">
+                                <div class="spot-inner">
+                                    <span class="spot-label">{{ spot.spot_number.split('-')[-1][1:] }}</span>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+
+        <!-- Exit Badge -->
+        <div class="text-center mt-5">
+            <div class="badge bg-danger px-4 py-2 fs-6 shadow-sm">⬆️ EXIT - LEVEL {{ current_floor }} ⬆️</div>
+        </div>
+    </div>
+</div>
+
+<!-- Spot Detail Modal -->
+<div class="modal fade" id="spotDetailModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 rounded-5 shadow-lg overflow-hidden">
+            <div class="modal-header border-0 pb-0 pe-4">
+                <h5 class="modal-title fw-bold text-dark pt-3 ps-3">Spot Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-4 text-center">
+                <!-- Large Status Card -->
+                <div id="modalSpotHeader" class="spot-header-card mx-auto mb-4">
+                    <h2 class="mb-0 fw-bold" id="modalSpotNum">---</h2>
+                    <small class="text-uppercase" id="modalFloor">Level 1</small>
+                </div>
+
+                <!-- Info List -->
+                <div class="list-group list-group-flush text-start rounded-4 border">
+                    <div class="list-group-item d-flex justify-content-between py-3">
+                        <span class="text-muted">Full Spot ID</span>
+                        <span class="fw-bold" id="modalFullID">---</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between py-3">
+                        <span class="text-muted">Status</span>
+                        <span class="fw-bold text-capitalize" id="modalStatus">---</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between py-3">
+                        <span class="text-muted">Type</span>
+                        <span class="fw-bold" id="modalType">---</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between py-3" id="modalOccupantRow">
+                        <span class="text-muted">Employee ID</span>
+                        <span class="fw-bold" id="modalEmpID">---</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between py-3" id="modalPlateRow">
+                        <span class="text-muted">License Plate</span>
+                        <span class="fw-bold" id="modalPlate">---</span>
+                    </div>
+                    <!-- Block Timings -->
+                    <div class="list-group-item d-flex justify-content-between py-3 d-none" id="modalBlockFromRow">
+                        <span class="text-muted">Blocked From</span>
+                        <span class="fw-bold small" id="modalBlockAt">---</span>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between py-3 d-none" id="modalBlockToRow">
+                        <span class="text-muted">Blocked To</span>
+                        <span class="fw-bold small" id="modalBlockUntil">---</span>
+                    </div>
+                </div>
+
+                <div class="mt-4 gap-2 d-flex flex-column">
+                    {% if current_user.role != 'admin' %}
+                    <button class="btn btn-primary w-100 py-2 fw-bold rounded-3" id="modalActionBtn">Book Now</button>
+                    {% endif %}
+
+                    {% if current_user.role == 'admin' %}
+                    <div class="admin-controls mt-2 pt-3 border-top">
+                        <small class="text-muted d-block mb-2 text-start px-2">Admin: Quick Status Update</small>
+                        <div class="btn-group w-100 rounded-pill overflow-hidden border shadow-sm" role="group">
+                            <button type="button" class="btn btn-outline-success py-2 status-toggle-btn"
+                                data-status="free" id="toggle-free">Free</button>
+                            <button type="button" class="btn btn-outline-danger py-2 status-toggle-btn"
+                                data-status="occupied" id="toggle-occupied">Occupy</button>
+                            <button type="button" class="btn btn-outline-warning py-2 status-toggle-btn"
+                                data-status="blocked" id="toggle-blocked">Block</button>
+                        </div>
+                        <div class="mt-3">
+                            <!-- Inline Occupation Form -->
+                            <div id="inlineOccupyForm" class="p-3 mb-3 bg-light rounded-3 border d-none">
+                                <label class="form-label small fw-bold text-muted text-uppercase ls-wider">Occupant
+                                    Details</label>
+                                <input type="text" id="inlineOccupantIdentifier" class="form-control rounded-3 mb-3"
+                                    placeholder="Emp ID or Vehicle Number">
+
+                                <div class="row g-2">
+                                    <div class="col-6 text-start">
+                                        <label
+                                            class="form-label small fw-bold text-muted text-uppercase ls-wider">From</label>
+                                        <input type="datetime-local" id="inlineOccupyFrom"
+                                            class="form-control rounded-3 bg-white">
+                                    </div>
+                                    <div class="col-6 text-start">
+                                        <label
+                                            class="form-label small fw-bold text-muted text-uppercase ls-wider">To</label>
+                                        <input type="datetime-local" id="inlineOccupyTo"
+                                            class="form-control rounded-3 bg-white">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Inline Block Form -->
+                            <div id="inlineBlockForm" class="p-3 mb-3 bg-light rounded-3 border d-none">
+                                <label class="form-label small fw-bold text-muted text-uppercase ls-wider">Blocking
+                                    Duration</label>
+                                <div class="row g-2">
+                                    <div class="col-6 text-start">
+                                        <label
+                                            class="form-label small fw-bold text-muted text-uppercase ls-wider">From</label>
+                                        <input type="datetime-local" id="inlineBlockFrom"
+                                            class="form-control rounded-3 bg-white">
+                                    </div>
+                                    <div class="col-6 text-start">
+                                        <label
+                                            class="form-label small fw-bold text-muted text-uppercase ls-wider">To</label>
+                                        <input type="datetime-local" id="inlineBlockTo"
+                                            class="form-control rounded-3 bg-white">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button type="button" class="btn btn-primary w-100 py-2 fw-bold rounded-3 d-none"
+                                id="btnUpdateStatus" onclick="confirmStatusUpdate()">Update Status</button>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <button class="btn btn-light w-100 mt-2 py-2 rounded-3 border"
+                        data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .ls-wide {
+        letter-spacing: 0.15em;
+    }
+
+    .ls-wider {
+        letter-spacing: 0.25em;
+    }
+
+    /* Vertical Spot Stack (Cars) */
+    .vertical-spot-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+    }
+
+    /* Horizontal Spot Grid */
+    .horizontal-spot-grid {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 15px;
+    }
+
+    /* Spot Cards */
+    .spot-card {
+        aspect-ratio: 1/1;
+        border-radius: 16px;
+        border: 2px solid #f1f5f9;
+        background: #ffffff;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .spot-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 100%);
+        pointer-events: none;
+    }
+
+    .spot-card:hover {
+        transform: translateY(-5px) scale(1.05);
+        box-shadow: 0 12px 20px -5px rgba(0, 0, 0, 0.1);
+        z-index: 10;
+    }
+
+    .spot-card.free {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        border-color: #34d399;
+        color: white;
+    }
+
+    .spot-card.occupied {
+        background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+        border-color: #fb7185;
+        color: white;
+    }
+
+    .spot-card.blocked {
+        background: linear-gradient(135deg, #facc15 0%, #eab308 100%);
+        border-color: #fef08a;
+        color: #854d0e;
+    }
+
+    .spot-card.my-spot {
+        background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);
+        border-color: #818cf8;
+        color: white;
+        box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2);
+    }
+
+    .spot-label {
+        font-weight: 500;
+        font-size: 14px;
+        letter-spacing: -0.02em;
+    }
+
+    .spot-icon {
+        font-size: 1.2rem;
+    }
+
+    /* Divider */
+    .divider-line {
+        height: 8px;
+        background: #e2e8f0;
+        border-radius: 10px;
+        width: 100%;
+    }
+
+    .transition-zone-label {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        font-size: 0.75rem;
+    }
+
+    /* Modal Styling */
+    .spot-header-card {
+        width: 120px;
+        height: 120px;
+        border-radius: 20px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+    }
+
+    .spot-header-card.free {
+        background: #22c55e;
+    }
+
+    .spot-header-card.occupied {
+        background: #ef4444;
+    }
+
+    .spot-header-card.blocked {
+        background: #facc15;
+        color: #854d0e;
+    }
+
+    .spot-header-card.my-spot {
+        background: #3b82f6;
+    }
+
+    /* Status Toggle Buttons Selection */
+    .status-toggle-btn {
+        opacity: 0.6;
+        transition: all 0.2s ease;
+    }
+
+    .status-toggle-btn.active {
+        opacity: 1;
+        font-weight: 800;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    .status-toggle-btn:not(.active):hover {
+        opacity: 0.8;
+    }
+
+    /* Control Bar Styles */
+    .nav-island {
+        background: white;
+        border-radius: 12px;
+        padding: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        display: flex;
+        gap: 8px;
+        border: 1px solid #f1f5f9;
+    }
+
+    .nav-btn-group {
+        display: flex;
+        gap: 8px;
+    }
+
+    .nav-btn {
+        border: none;
+        padding: 10px 18px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        transition: all 0.2s ease;
+        background: #f8fafc;
+        color: #64748b;
+        text-decoration: none;
+    }
+
+    .nav-btn:hover {
+        background: #f1f5f9;
+        color: #334155;
+    }
+
+    /* Filtering Buttons (Blue) */
+    .nav-btn-blue.active {
+        background: #2d6df6;
+        color: white;
+        box-shadow: 0 4px 12px rgba(45, 109, 246, 0.2);
+    }
+
+    /* Level Buttons (Purple) */
+    .nav-btn-purple.active {
+        background: #a855f7;
+        color: white;
+        box-shadow: 0 4px 12px rgba(168, 85, 247, 0.2);
+    }
+
+    .nav-btn svg {
+        transition: transform 0.2s;
+    }
+
+    .nav-btn:active svg {
+        transform: scale(0.9);
+    }
+</style>
+
+<script>
+    let currentSelectedSpotId = null;
+    let pendingStatus = null;
+
+    function selectStatus(status) {
+        pendingStatus = status;
+
+        // Update button visual states
+        document.querySelectorAll('.status-toggle-btn').forEach(btn => {
+            btn.classList.remove('active');
+            const btnStatus = btn.dataset.status;
+            // Toggle between outline and solid
+            if (btnStatus === 'free') {
+                btn.className = (btnStatus === status) ? 'btn btn-success py-2 status-toggle-btn active' : 'btn btn-outline-success py-2 status-toggle-btn';
+            } else if (btnStatus === 'occupied') {
+                btn.className = (btnStatus === status) ? 'btn btn-danger py-2 status-toggle-btn active' : 'btn btn-outline-danger py-2 status-toggle-btn';
+            } else if (btnStatus === 'blocked') {
+                btn.className = (btnStatus === status) ? 'btn btn-warning py-2 status-toggle-btn active' : 'btn btn-outline-warning py-2 status-toggle-btn';
+            }
+        });
+
+        // Show/Hide Inline Forms and Update button
+        const updateBtn = document.getElementById('btnUpdateStatus');
+        const occupyForm = document.getElementById('inlineOccupyForm');
+        const blockForm = document.getElementById('inlineBlockForm');
+
+        // Utility to set current local time to a field
+        const setNow = (id) => {
+            if (!document.getElementById(id).value) {
+                const now = new Date();
+                now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+                document.getElementById(id).value = now.toISOString().slice(0, 16);
+            }
+        };
+
+        if (status === 'occupied') {
+            if (occupyForm) occupyForm.classList.remove('d-none');
+            if (blockForm) blockForm.classList.add('d-none');
+            setNow('inlineOccupyFrom');
+        } else if (status === 'blocked') {
+            if (blockForm) blockForm.classList.remove('d-none');
+            if (occupyForm) occupyForm.classList.add('d-none');
+            setNow('inlineBlockFrom');
+        } else {
+            if (occupyForm) occupyForm.classList.add('d-none');
+            if (blockForm) blockForm.classList.add('d-none');
+        }
+
+        if (updateBtn) {
+            updateBtn.classList.remove('d-none');
+        }
+    }
+
+    async function confirmStatusUpdate() {
+        if (!pendingStatus || !currentSelectedSpotId) return;
+
+        let userIdentifier = null;
+        let startTime = null;
+        let endTime = null;
+
+        if (pendingStatus === 'occupied') {
+            userIdentifier = document.getElementById('inlineOccupantIdentifier').value;
+            startTime = document.getElementById('inlineOccupyFrom').value;
+            endTime = document.getElementById('inlineOccupyTo').value;
+
+            if (!userIdentifier || !startTime) {
+                alert("Please fill in Occupant Details and From Time.");
+                return;
+            }
+        } else if (pendingStatus === 'blocked') {
+            startTime = document.getElementById('inlineBlockFrom').value;
+            endTime = document.getElementById('inlineBlockTo').value;
+
+            if (!startTime) {
+                alert("Please fill in the Start Time for blocking.");
+                return;
+            }
+        }
+
+        // Proceed with update
+        await executeUpdateStatus(pendingStatus, userIdentifier, startTime, endTime);
+
+        // Close the Detail Modal
+        const detailModal = bootstrap.Modal.getInstance(document.getElementById('spotDetailModal'));
+        if (detailModal) detailModal.hide();
+
+        // Hide update button and inline forms
+        const updateBtn = document.getElementById('btnUpdateStatus');
+        if (updateBtn) updateBtn.classList.add('d-none');
+        const occupyForm = document.getElementById('inlineOccupyForm');
+        if (occupyForm) occupyForm.classList.add('d-none');
+        const blockForm = document.getElementById('inlineBlockForm');
+        if (blockForm) blockForm.classList.add('d-none');
+    }
+
+    async function updateSpotStatus(status) {
+        // This function is now replaced by selectStatus/confirmStatusUpdate flow
+        selectStatus(status);
+    }
+
+
+    async function executeUpdateStatus(status, userIdentifier = null, startTime = null, endTime = null) {
+        try {
+            const response = await fetch(`/admin/update_status/${currentSelectedSpotId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    status: status,
+                    user_identifier: userIdentifier,
+                    start_time: startTime,
+                    end_time: endTime
+                })
+            });
+
+            const data = await response.json();
+            if (data.success) {
+                // 1. Update Map Card visually
+                const mapSpot = document.querySelector(`.spot-card[data-id="${currentSelectedSpotId}"]`);
+                if (mapSpot) {
+                    mapSpot.classList.remove('free', 'occupied', 'blocked');
+                    mapSpot.classList.add(status);
+                    mapSpot.dataset.status = status;
+
+                    if (status === 'occupied' && data.user_info) {
+                        mapSpot.dataset.occupant = data.user_info.username;
+                        mapSpot.dataset.plate = data.user_info.license_plate;
+                    } else {
+                        mapSpot.dataset.occupant = 'N/A';
+                        mapSpot.dataset.plate = 'N/A';
+                    }
+                }
+
+                // 2. Sync Detail Modal if it's open
+                const header = document.getElementById('modalSpotHeader');
+                if (header) {
+                    header.className = 'spot-header-card mx-auto mb-4 ' + status;
+                    document.getElementById('modalStatus').innerText = status;
+
+                    const occRow = document.getElementById('modalOccupantRow');
+                    const plateRow = document.getElementById('modalPlateRow');
+                    const actionBtn = document.getElementById('modalActionBtn');
+
+                    if (status === 'occupied' && data.user_info) {
+                        if (occRow) occRow.classList.remove('d-none');
+                        if (plateRow) plateRow.classList.remove('d-none');
+                        if (document.getElementById('modalEmpID')) document.getElementById('modalEmpID').innerText = data.user_info.username;
+                        if (document.getElementById('modalPlate')) document.getElementById('modalPlate').innerText = data.user_info.license_plate;
+                        if (actionBtn) actionBtn.classList.add('d-none');
+                    } else {
+                        if (occRow) occRow.classList.add('d-none');
+                        if (plateRow) plateRow.classList.add('d-none');
+                        if (actionBtn) {
+                            actionBtn.classList.remove('d-none');
+                            actionBtn.innerText = 'Book Now';
+                            actionBtn.className = 'btn btn-primary w-100 py-2 fw-bold rounded-3';
+                            actionBtn.onclick = () => window.location.href = `/park/${currentSelectedSpotId}`;
+                        }
+                    }
+                }
+
+                // 3. Update KPI Counters
+                const updateKPI = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (el) el.innerText = val;
+                };
+                updateKPI('kpi-free-cars', data.stats.free_cars);
+                updateKPI('kpi-free-bikes', data.stats.free_bikes);
+                updateKPI('kpi-occupied', data.stats.occupied);
+                updateKPI('kpi-blocked', data.stats.blocked);
+
+            } else {
+                alert('Error: ' + (data.error || 'Failed to update status'));
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('An unexpected error occurred.');
+        }
+    }
+
+    function locateSpot(id) {
+        const spotEl = document.querySelector(`.spot-trigger[data-id="${id}"]`);
+        if (spotEl) {
+            // Filter to show this type first
+            const type = spotEl.dataset.type;
+            filterType(type === '4W' ? 'cars' : 'bikes');
+
+            spotEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+            // Apply highlight animation
+            spotEl.classList.add('spot-highlight');
+            setTimeout(() => {
+                spotEl.classList.remove('spot-highlight');
+            }, 3000);
+
+            // Open details
+            showSpotDetails(id, spotEl.dataset.num, spotEl.dataset.status, spotEl.dataset.type,
+                spotEl.dataset.occupant, spotEl.dataset.plate,
+                spotEl.dataset.blockedAt, spotEl.dataset.blockedUntil);
+        } else {
+            // If spot not on current floor, let the backend handle the floor switch via redirect if needed,
+            // but we already have floor switch logic in the backend for the 'locate' param.
+            console.log('Spot not found on this floor view.');
+        }
+    }
+
+    function showSpotDetails(id, num, status, type, occupant, plate, blockedAt, blockedUntil) {
+        if (typeof id === 'object' && id.target) {
+            const el = id.currentTarget;
+            id = el.dataset.id;
+            num = el.dataset.num;
+            status = el.dataset.status;
+            type = el.dataset.type;
+            occupant = el.dataset.occupant;
+            plate = el.dataset.plate;
+            blockedAt = el.dataset.blockedAt;
+            blockedUntil = el.dataset.blockedUntil;
+        }
+
+        currentSelectedSpotId = id;
+        pendingStatus = status; // Initial status
+
+        // Reset Admin Toggle Buttons to match current status
+        document.querySelectorAll('.status-toggle-btn').forEach(btn => {
+            const btnStatus = btn.dataset.status;
+            btn.classList.remove('active');
+            if (btnStatus === 'free') {
+                btn.className = (btnStatus === status) ? 'btn btn-success py-2 status-toggle-btn active' : 'btn btn-outline-success py-2 status-toggle-btn';
+            } else if (btnStatus === 'occupied') {
+                btn.className = (btnStatus === status) ? 'btn btn-danger py-2 status-toggle-btn active' : 'btn btn-outline-danger py-2 status-toggle-btn';
+            } else if (btnStatus === 'blocked') {
+                btn.className = (btnStatus === status) ? 'btn btn-warning py-2 status-toggle-btn active' : 'btn btn-outline-warning py-2 status-toggle-btn';
+            }
+        });
+
+        const updateBtn = document.getElementById('btnUpdateStatus');
+        if (updateBtn) updateBtn.classList.add('d-none'); // Hide update button initially
+
+        const inlineForm = document.getElementById('inlineOccupyForm');
+        if (inlineForm) {
+            inlineForm.classList.add('d-none');
+            document.getElementById('inlineOccupantIdentifier').value = '';
+            document.getElementById('inlineOccupyFrom').value = '';
+            document.getElementById('inlineOccupyTo').value = '';
+        }
+
+        const blockForm = document.getElementById('inlineBlockForm');
+        if (blockForm) {
+            blockForm.classList.add('d-none');
+            document.getElementById('inlineBlockFrom').value = '';
+            document.getElementById('inlineBlockTo').value = '';
+        }
+
+        const modal = new bootstrap.Modal(document.getElementById('spotDetailModal'));
+
+        // Populate Header
+        document.getElementById('modalSpotNum').innerText = num.split('-').pop();
+        document.getElementById('modalFloor').innerText = 'Level {{ current_floor }}';
+
+        const header = document.getElementById('modalSpotHeader');
+        header.className = 'spot-header-card mx-auto mb-4 ' + status;
+
+        // Populate List
+        document.getElementById('modalFullID').innerText = num;
+        document.getElementById('modalStatus').innerText = status;
+        document.getElementById('modalType').innerText = (type === '4W' ? 'Car Parking' : 'Two-Wheeler');
+
+        const occRow = document.getElementById('modalOccupantRow');
+        const plateRow = document.getElementById('modalPlateRow');
+
+        if (status === 'occupied') {
+            occRow.classList.remove('d-none');
+            plateRow.classList.remove('d-none');
+            document.getElementById('modalEmpID').innerText = occupant || 'N/A';
+            document.getElementById('modalPlate').innerText = plate || 'N/A';
+        } else {
+            occRow.classList.add('d-none');
+            plateRow.classList.add('d-none');
+        }
+
+        // Block Timing Display
+        const blockFromRow = document.getElementById('modalBlockFromRow');
+        const blockToRow = document.getElementById('modalBlockToRow');
+
+        if (status === 'blocked') {
+            if (blockFromRow) blockFromRow.classList.remove('d-none');
+            if (blockToRow) blockToRow.classList.remove('d-none');
+
+            const formatDate = (iso) => {
+                if (!iso) return 'N/A';
+                const d = new Date(iso);
+                return d.toLocaleString();
+            };
+
+            if (document.getElementById('modalBlockAt')) document.getElementById('modalBlockAt').innerText = formatDate(blockedAt);
+            if (document.getElementById('modalBlockUntil')) document.getElementById('modalBlockUntil').innerText = formatDate(blockedUntil);
+        } else {
+            if (blockFromRow) blockFromRow.classList.add('d-none');
+            if (blockToRow) blockToRow.classList.add('d-none');
+        }
+
+        // Action Buttons
+        const actionBtn = document.getElementById('modalActionBtn');
+        if (actionBtn) {
+            if (status === 'free') {
+                actionBtn.innerText = 'Book Now';
+                actionBtn.className = 'btn btn-primary w-100 py-2 fw-bold rounded-3';
+                actionBtn.onclick = () => window.location.href = `/park/${id}`;
+                actionBtn.classList.remove('d-none');
+            } else if (status === 'occupied') {
+                actionBtn.classList.add('d-none');
+            } else {
+                actionBtn.innerText = 'Unavailable';
+                actionBtn.className = 'btn btn-secondary w-100 py-2 fw-bold rounded-3 disabled';
+                actionBtn.classList.remove('d-none');
+            }
+        }
+
+        modal.show();
+    }
+
+    function filterType(type) {
+        const carsSection = document.getElementById('section-cars');
+        const bikesSection = document.getElementById('section-bikes');
+        const divider = document.getElementById('divider-all');
+        const btnCars = document.getElementById('btn-cars');
+        const btnBikes = document.getElementById('btn-bikes');
+        const btnAll = document.getElementById('btn-all');
+
+        [btnCars, btnBikes, btnAll].forEach(btn => {
+            if (btn) btn.classList.remove('active');
+        });
+
+        if (type === 'cars') {
+            if (carsSection) carsSection.classList.remove('d-none');
+            if (bikesSection) bikesSection.classList.add('d-none');
+            if (divider) divider.classList.add('d-none');
+            if (btnCars) btnCars.classList.add('active');
+        } else if (type === 'bikes') {
+            if (carsSection) carsSection.classList.add('d-none');
+            if (bikesSection) bikesSection.classList.remove('d-none');
+            if (divider) divider.classList.add('d-none');
+            if (btnBikes) btnBikes.classList.add('active');
+        } else {
+            if (carsSection) carsSection.classList.remove('d-none');
+            if (bikesSection) bikesSection.classList.remove('d-none');
+            if (divider) divider.classList.remove('d-none');
+            if (btnAll) btnAll.classList.add('active');
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        filterType('cars');
+
+        document.querySelectorAll('.spot-trigger').forEach(el => {
+            el.addEventListener('click', showSpotDetails);
+        });
+
+        // Admin Event delegation for status buttons
+        document.addEventListener('click', function (e) {
+            if (e.target && e.target.classList.contains('status-toggle-btn')) {
+                const status = e.target.dataset.status;
+                updateSpotStatus(status);
+            }
+        });
+
+        // Auto-locate if highlight_spot_id is provided
+        {% if highlight_spot_id %}
+        setTimeout(() => {
+            locateSpot({{ highlight_spot_id }});
+    }, 500);
+    {% endif %}
+    });
+</script>
+
+<style>
+    @keyframes pulse-blue {
+        0% {
+            box-shadow: 0 0 0 0 rgba(13, 110, 253, 0.7);
+            transform: scale(1);
+        }
+
+        50% {
+            box-shadow: 0 0 0 20px rgba(13, 110, 253, 0);
+            transform: scale(1.15);
+        }
+
+        100% {
+            box-shadow: 0 0 0 0 rgba(13, 110, 253, 0);
+            transform: scale(1);
+        }
+    }
+
+    .spot-highlight {
+        animation: pulse-blue 1.5s infinite;
+        z-index: 100 !important;
+        position: relative;
+        border: 4px solid #0d6efd !important;
+    }
+</style>
+{% endblock %}

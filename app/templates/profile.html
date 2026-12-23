@@ -1,0 +1,319 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Header Section -->
+            <div class="d-flex align-items-center justify-content-between mb-4 ps-2">
+                <div class="d-flex align-items-center">
+                    <div class="bg-primary bg-opacity-10 text-primary rounded-circle p-3 me-3"
+                        style="width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem;">
+                        👤
+                    </div>
+                    <div>
+                        <h3 class="fw-bold mb-0">My Profile</h3>
+                        <p class="text-muted mb-0">Manage your personal and vehicle information</p>
+                    </div>
+                </div>
+                <button type="button" class="btn btn-outline-primary fw-bold px-4 rounded-pill" id="btn-edit-profile"
+                    onclick="toggleEditMode()">
+                    ✏️ Edit Profile
+                </button>
+            </div>
+
+            <form action="{{ url_for('main.update_profile') }}" method="post" id="profile-form">
+                <div class="row g-4">
+                    <!-- Personal Details Card -->
+                    <div class="col-md-12">
+                        <div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
+                            <div
+                                class="card-header bg-white py-3 border-0 d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center">
+                                    <span class="me-2">📝</span>
+                                    <h5 class="mb-0 fw-bold">Personal Details</h5>
+                                </div>
+                                <div class="edit-actions d-none">
+                                    <button type="button" class="btn btn-light btn-sm fw-bold me-2 px-3 rounded-pill"
+                                        onclick="toggleEditMode()">Cancel</button>
+                                    <button type="submit" class="btn btn-primary btn-sm fw-bold px-4 rounded-pill">Save
+                                        Changes</button>
+                                </div>
+                            </div>
+                            <div class="card-body p-4 bg-light bg-opacity-25">
+                                <div class="row g-4">
+                                    <div class="col-md-6">
+                                        <label
+                                            class="small text-muted text-uppercase fw-bold ls-wider d-block mb-1">First
+                                            Name</label>
+                                        <div class="view-mode">
+                                            <p class="fw-bold fs-5 mb-0">{{ current_user.first_name }}</p>
+                                        </div>
+                                        <div class="edit-mode d-none">
+                                            <input type="text" name="first_name" class="form-control rounded-3"
+                                                value="{{ current_user.first_name }}" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label
+                                            class="small text-muted text-uppercase fw-bold ls-wider d-block mb-1">Last
+                                            Name</label>
+                                        <div class="view-mode">
+                                            <p class="fw-bold fs-5 mb-0">{{ current_user.last_name }}</p>
+                                        </div>
+                                        <div class="edit-mode d-none">
+                                            <input type="text" name="last_name" class="form-control rounded-3"
+                                                value="{{ current_user.last_name }}" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label
+                                            class="small text-muted text-uppercase fw-bold ls-wider d-block mb-1">Phone
+                                            Number</label>
+                                        <div class="view-mode">
+                                            <p class="fw-bold fs-5 mb-0">{{ current_user.phone_number }}</p>
+                                        </div>
+                                        <div class="edit-mode d-none">
+                                            <input type="text" name="phone_number" class="form-control rounded-3"
+                                                value="{{ current_user.phone_number }}" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label
+                                            class="small text-muted text-uppercase fw-bold ls-wider d-block mb-1">Email
+                                            Address</label>
+                                        <div class="view-mode">
+                                            <p class="fw-bold fs-5 mb-0">{{ current_user.email }}</p>
+                                        </div>
+                                        <div class="edit-mode d-none">
+                                            <input type="email" name="email" class="form-control rounded-3"
+                                                value="{{ current_user.email }}" required>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-8">
+                                        <label
+                                            class="small text-muted text-uppercase fw-bold ls-wider d-block mb-1">Residential
+                                            Address</label>
+                                        <div class="view-mode">
+                                            <p class="fw-bold fs-5 mb-0">{{ current_user.address or 'Not Provided' }}
+                                            </p>
+                                        </div>
+                                        <div class="edit-mode d-none">
+                                            <textarea name="address" class="form-control rounded-3"
+                                                rows="2">{{ current_user.address or '' }}</textarea>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label
+                                            class="small text-muted text-uppercase fw-bold ls-wider d-block mb-1">Account
+                                            Status</label>
+                                        <div class="view-mode">
+                                            <span
+                                                class="badge {{ 'bg-success' if current_user.status == 'active' else 'bg-secondary' }} rounded-pill px-3 py-2 fw-bold text-uppercase">{{
+                                                current_user.status }}</span>
+                                        </div>
+                                        <div class="edit-mode d-none">
+                                            <select name="status" class="form-select rounded-3">
+                                                <option value="active" {% if current_user.status=='active' %}selected{%
+                                                    endif %}>Active</option>
+                                                <option value="inactive" {% if current_user.status=='inactive'
+                                                    %}selected{% endif %}>Inactive</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Login Details Card -->
+                    <div class="col-md-6">
+                        <div class="card shadow-sm border-0 rounded-4 overflow-hidden h-100">
+                            <div class="card-header bg-white py-3 border-0 d-flex align-items-center">
+                                <span class="me-2">🔐</span>
+                                <h5 class="mb-0 fw-bold">Login Details</h5>
+                            </div>
+                            <div class="card-body p-4 border-top">
+                                <div class="mb-3">
+                                    <label
+                                        class="small text-muted text-uppercase fw-bold ls-wider d-block mb-1">Username</label>
+                                    <div class="view-mode">
+                                        <p class="fw-bold mb-0">@{{ current_user.username }}</p>
+                                    </div>
+                                    <div class="edit-mode d-none">
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-white border-end-0">@</span>
+                                            <input type="text" name="username"
+                                                class="form-control rounded-end-3 border-start-0 ps-0"
+                                                value="{{ current_user.username }}" required>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label
+                                        class="small text-muted text-uppercase fw-bold ls-wider d-block mb-1">Email</label>
+                                    <p class="fw-bold mb-0">{{ current_user.email }}</p>
+                                </div>
+                                <div>
+                                    <label class="small text-muted text-uppercase fw-bold ls-wider d-block mb-1">Update
+                                        Password</label>
+                                    <div class="view-mode">
+                                        <p class="fw-bold mb-0">••••••••••••</p>
+                                        <small class="text-muted mt-1 d-block italic">Change by clicking Edit
+                                            Profile above</small>
+                                    </div>
+                                    <div class="edit-mode d-none">
+                                        <input type="password" name="password" class="form-control rounded-3"
+                                            placeholder="Enter new password (optional)">
+                                        <small class="text-muted mt-1 d-block opacity-75">Leave blank to keep
+                                            current password.</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Vehicle Details Card -->
+                    <div class="col-md-6">
+                        <div class="card shadow-sm border-0 rounded-4 overflow-hidden h-100">
+                            <div class="card-header bg-white py-3 border-0 d-flex align-items-center">
+                                <span class="me-2">🚗</span>
+                                <h5 class="mb-0 fw-bold">Vehicle Details</h5>
+                            </div>
+                            <div class="card-body p-4 border-top">
+                                <div class="vehicle-icon-bg mx-auto mb-3">
+                                    <span style="font-size: 2.5rem;">{{ '🚗' if current_user.vehicle_type == 'Car'
+                                        else
+                                        ('🏍️' if current_user.vehicle_type == 'Bike' else '🚘') }}</span>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="small text-muted text-uppercase fw-bold ls-wider d-block mb-1">Vehicle
+                                        Type</label>
+                                    <div class="view-mode">
+                                        <p class="fw-bold fs-5 mb-0">{{ current_user.vehicle_type or 'Not Specified'
+                                            }}
+                                        </p>
+                                    </div>
+                                    <div class="edit-mode d-none">
+                                        <select name="vehicle_type" class="form-select rounded-3">
+                                            <option value="" disabled {% if not current_user.vehicle_type %}selected{%
+                                                endif %}>Select Type</option>
+                                            <option value="Car" {% if current_user.vehicle_type=='Car' %}selected{%
+                                                endif %}>Car (4-Wheeler)</option>
+                                            <option value="Bike" {% if current_user.vehicle_type=='Bike' %}selected{%
+                                                endif %}>Bike (2-Wheeler)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="small text-muted text-uppercase fw-bold ls-wider d-block mb-1">License
+                                        Plate</label>
+                                    <div class="view-mode">
+                                        <div class="plate-display d-inline-block px-4 py-2 mt-1">
+                                            <span class="fw-bold fs-4 text-dark">{{ current_user.license_plate
+                                                }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="edit-mode d-none mt-2">
+                                        <input type="text" name="license_plate"
+                                            class="form-control rounded-3 fw-bold text-center"
+                                            value="{{ current_user.license_plate }}" required>
+                                    </div>
+                                </div>
+                                {% if parked_spot %}
+                                <div class="mt-4 pt-3 border-top view-mode">
+                                    <label class="small text-muted text-uppercase fw-bold ls-wider d-block mb-1">Active
+                                        Parking</label>
+                                    <div class="d-flex align-items-center mt-1">
+                                        <div
+                                            class="bg-primary bg-opacity-10 text-primary rounded-3 px-3 py-1 me-2 fw-bold">
+                                            {{ parked_spot.spot_number }}
+                                        </div>
+                                        <a href="{{ url_for('main.index', locate=parked_spot.id) }}"
+                                            class="text-primary small fw-bold" style="text-decoration: none;">
+                                            Locate on Map →
+                                        </a>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if current_user.role == 'admin' %}
+                    <div class="col-12 mt-2">
+                        <div class="alert alert-dark border-0 rounded-4 p-3 d-flex align-items-center">
+                            <span class="fs-4 me-3">🛡️</span>
+                            <div>
+                                <p class="mb-0 fw-bold">Administrator Access Active</p>
+                                <small class="opacity-75">You have full control over facility settings and user
+                                    management.</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+    .ls-wider {
+        letter-spacing: 0.08em;
+    }
+
+    .vehicle-icon-bg {
+        width: 80px;
+        height: 80px;
+        background: #f8f9fa;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px dashed #dee2e6;
+    }
+
+    .plate-display {
+        background: #f1f3f5;
+        border: 2px solid #ced4da;
+        border-radius: 8px;
+        box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
+    }
+
+    .edit-mode .form-control,
+    .edit-mode .form-select {
+        background-color: white;
+        border: 2px solid #e9ecef;
+    }
+
+    .edit-mode .form-control:focus,
+    .edit-mode .form-select:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.1);
+    }
+</style>
+
+<script>
+    function toggleEditMode() {
+        const viewElements = document.querySelectorAll('.view-mode');
+        const editElements = document.querySelectorAll('.edit-mode');
+        const editActions = document.querySelector('.edit-actions');
+        const editBtn = document.getElementById('btn-edit-profile');
+
+        const isEditing = !editActions.classList.contains('d-none');
+
+        if (isEditing) {
+            viewElements.forEach(el => el.classList.remove('d-none'));
+            editElements.forEach(el => el.classList.add('d-none'));
+            editActions.classList.add('d-none');
+            editBtn.classList.remove('d-none');
+        } else {
+            viewElements.forEach(el => el.classList.add('d-none'));
+            editElements.forEach(el => el.classList.remove('d-none'));
+            editActions.classList.remove('d-none');
+            editBtn.classList.add('d-none');
+        }
+    }
+</script>
+{% endblock %}

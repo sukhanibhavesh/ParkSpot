@@ -1,0 +1,22 @@
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local data and secrets
+app.db
+*.db
+instance/
+.env
+.flaskenv
+*.PublishSettings
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Build output
+*.zip

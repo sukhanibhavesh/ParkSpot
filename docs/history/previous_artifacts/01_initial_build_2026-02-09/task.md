@@ -1,0 +1,51 @@
+# Parking Digital Twin Project Tasks
+
+- [/] Project Initialization
+    - [x] Create project directory <!-- id: 0 -->
+    - [x] Create virtual environment and install dependencies <!-- id: 1 -->
+    - [x] Set up basic Flask application structure <!-- id: 2 -->
+- [/] Database Design
+    - [x] Define User model (Admin/Employee) <!-- id: 3 -->
+    - [x] Define ParkingSpot model (Type: 2W/4W, Status: Occ/Free/Blocked) <!-- id: 4 -->
+    - [x] Define Vehicle model <!-- id: 5 -->
+    - [x] Define ParkingSession model (History) <!-- id: 6 -->
+- [/] Backend Implementation
+    - [x] Implement Authentication (Login/Register) <!-- id: 7 -->
+    - [x] Implement Admin Layout & Dashboard API <!-- id: 8 -->
+    - [x] Implement User Parking Logic (Park/Unpark) <!-- id: 9 -->
+    - [x] Implement Admin Management (Block spots, View Users) <!-- id: 10 -->
+- [/] Frontend Implementation
+    - [x] Create Login/Register Pages <!-- id: 11 -->
+    - [x] Create Interactive Parking Map (Grid Layout) <!-- id: 12 -->
+    - [x] Create Admin Dashboard (Charts/Stats) <!-- id: 13 -->
+- [x] Verification
+    - [x] Test User Flow (Register, Park, Unpark) <!-- id: 14 -->
+    - [x] Test Admin Flow (Block spot, View Stats) <!-- id: 15 -->
+- [x] Enhancements
+    - [x] Database Update: Add Floor to ParkingSpot <!-- id: 16 -->
+    - [x] Seed Data: 3 Floors Structure & 60 Dummy Users <!-- id: 17 -->
+    - [x] Frontend: Login Page Redesign (Project Info) <!-- id: 18 -->
+    - [x] Frontend: Multi-floor Parking Map (Tabs) <!-- id: 19 -->
+    - [x] Admin: Enhanced User Management <!-- id: 20 -->
+- [ ] Micro-Community Upgrade
+    - [x] Data: Reseed with C-Series (Cars) and T-Series (Bikes) spots <!-- id: 21 -->
+    - [x] Screen 1: Interactive Spot Map (Home) <!-- id: 22 -->
+    - [x] Screen 2: User Dashboard (My Vehicle, Status, History) <!-- id: 23 -->
+    - [x] Screen 3: Admin Panel (Metrics, Overrides, Occupancy List) <!-- id: 24 -->
+    - [x] Screen 4: Authentication & Search <!-- id: 25 -->
+- [x] Phase 2: Branding & Advanced Admin
+    - [x] UI: Login Wallpaper & ParkSpot Rebranding <!-- id: 26 -->
+    - [x] UI: Hide Sidebar on Login/Register <!-- id: 27 -->
+    - [x] Admin: Bulk Spot Update <!-- id: 28 -->
+    - [x] Admin: Manual User Assignment <!-- id: 29 -->
+- [x] Phase 3: Visual Floor Plan Map
+    - [x] Backend: Multi-floor filtering in `index` route <!-- id: 30 -->
+    - [x] UI: Floor Selection Tabs <!-- id: 31 -->
+    - [x] UI: Architectural Map Layout (Entrance/Exit, Driveway) <!-- id: 32 -->
+    - [x] UI: Zone Visual Differentiation <!-- id: 33 -->
+- [x] Phase 4: Premium Map & Occupancy Details
+    - [x] Data: Add 20 users and occupy ~40% spots in `seed_data.py` <!-- id: 34 -->
+    - [x] UI: Sectional Grid Layout (4-columns for Cars, Groups for Bikes) <!-- id: 35 -->
+    - [x] UI: Transitions & Styled Divider <!-- id: 36 -->
+    - [x] UI: Spot Detail Modal (Occupant info, Admin actions) <!-- id: 37 -->
+    - [x] Backend: Efficient occupant data retrieval in `index` route <!-- id: 38 -->

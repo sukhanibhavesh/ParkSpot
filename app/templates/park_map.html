@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    #pm-svg { width: 100%; height: auto; background: #eef2f7; border-radius: 16px; }
+    .pm-spot { stroke: #fff; stroke-width: 1; cursor: pointer; }
+    .pm-spot:hover { opacity: .75; }
+    .pm-spot.free { fill: #22c55e; } .pm-spot.occupied { fill: #ef4444; }
+    .pm-spot.blocked { fill: #facc15; } .pm-spot.mine { fill: #2563eb; }
+    .pm-spot.sel { stroke: #111; stroke-width: 3; }
+    .pm-route { fill: none; stroke: #7c3aed; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round;
+                stroke-dasharray: 10 8; animation: pmdash 1s linear infinite; }
+    @keyframes pmdash { to { stroke-dashoffset: -18; } }
+    .pm-road { stroke: #9aa5b4; stroke-width: 22; fill: none; stroke-linecap: round; }
+    .pm-lbl { font: 700 11px sans-serif; fill: #1e3a5f; }
+    .pm-step { border-left: 4px solid #cbd5e1; cursor: pointer; }
+    .pm-step.on { border-color: #7c3aed; background: #f5f3ff; }
+    .pm-stay { background: #dcfce7; color: #166534; font-weight: 700; border-radius: 6px; padding: 1px 8px; font-size: .8rem; }
+</style>
+
+<div class="container-fluid py-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 gap-2">
+        <div>
+            <h3 class="fw-bold mb-0">🗺️ Park Map</h3>
+            <p class="text-muted mb-0">Pick a spot to see the driving route, level by level.</p>
+        </div>
+        <div class="btn-group" id="pm-veh">
+            <button class="btn btn-outline-primary" data-v="car">🚗 Car</button>
+            <button class="btn btn-outline-primary" data-v="bike">🏍️ Bike</button>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <ul class="nav nav-pills mb-2" id="pm-tabs"></ul>
+            <svg id="pm-svg" viewBox="0 0 800 360"></svg>
+            <div class="small text-muted mt-2 d-flex flex-wrap gap-3">
+                <span>🟩 Free</span><span>🟥 Occupied</span><span>🟨 Blocked</span><span>🟦 My spot</span>
+                <span style="color:#7c3aed">- - - Route</span>
+                <span>Click any spot on the map</span>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-4 mb-3">
+                <div class="card-body">
+                    <div id="pm-info" class="text-muted">No spot selected.</div>
+                    <button class="btn btn-outline-secondary btn-sm mt-2" id="pm-suggest">✨ Suggest nearest free spot</button>
+                </div>
+            </div>
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body">
+                    <div class="btn-group btn-group-sm mb-2 w-100" id="pm-view">
+                        <button class="btn btn-outline-dark" data-w="in">Going in</button>
+                        <button class="btn btn-outline-dark" data-w="out">Leaving</button>
+                    </div>
+                    <select id="pm-mode" class="form-select form-select-sm mb-2">
+                        <option value="up">I'm coming from outside / from below (ramp up)</option>
+                        <option value="down">I'm coming down the ramp from the level above</option>
+                    </select>
+                    <div id="pm-steps" class="d-grid gap-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const SPOTS = {{ spots|tojson }};
+const W = 800, H = 360, CAR_Y = 64, BIKE_Y = 167, CL = 115, BL = 225, LX = 45, RX = 755, BOT = 300, EX = 580, EN = 400;
+const MYVEH = "{{ 'bike' if vehicle == 'Bike' else 'car' }}";
+const typeOk = s => s.type === (MYVEH === 'bike' ? '2W' : '4W');
+const RE = /^L(\d)-([A-D])(\d+)$/;
+const st = { veh: "{{ 'bike' if vehicle == 'Bike' else 'car' }}", lv: 1, sel: null, view: 'in', mode: 'up' };
+const $ = id => document.getElementById(id);
+
+function pos(s) {
+    const m = RE.exec(s.number); if (!m) return null;
+    const sec = m[2], i = +m[3], car = sec < 'C';
+    const w = car ? 28 : 280 / 15, x0 = (sec === 'A' || sec === 'C') ? 95 : 425;
+    return { sec, i, car, w, x: x0 + (i - 1) * w + w / 2, x0, y: car ? CAR_Y : BIKE_Y, lane: car ? CL : BL };
+}
+const dist = pts => pts.reduce((a, p, i) => i ? a + Math.abs(p[0] - pts[i - 1][0]) + Math.abs(p[1] - pts[i - 1][1]) : 0, 0);
+
+function legsIn(s, p) {
+    const T = s.floor, aisle = p.car ? 'car aisle' : 'bike aisle', legs = [];
+    const up = st.mode === 'up' || T === 3;
+    const tail = h => `Spot <b>${s.number}</b> is on your ${h}.`;
+    if (up) {
+        if (T > 1) {
+            legs.push({ lv: 1, pts: [[EN, H - 25], [EN, BOT], [LX, BOT], [LX, 45]],
+                txt: 'Enter from outside, turn <b>left</b> along the bottom lane, then drive <b>up the left lane</b> to the RAMP UP.' });
+            for (let k = 2; k < T; k++) legs.push({ lv: k, pts: [[LX, BOT], [LX, 45]],
+                txt: `Level ${k}: you arrive bottom-left. Not your level, so keep going straight up the left lane to the next RAMP UP.` });
+            legs.push({ lv: T, stay: true, pts: [[LX, BOT], [LX, p.lane], [p.x, p.lane], [p.x, p.y]],
+                txt: `Level ${T}: you arrive bottom-left. <span class="pm-stay">STAY HERE</span> Do not take the ramp up again. Drive <b>north</b> along the left lane, turn <b>right</b> into the ${aisle}, drive east. ${tail('left')}` });
+        } else {
+            const d = p.x < EN ? -1 : 1;
+            legs.push({ lv: 1, stay: true, pts: [[EN, H - 25], [EN, p.lane], [p.x, p.lane], [p.x, p.y]],
+                txt: `Enter from outside and drive straight up the centre road to the ${aisle}. Turn <b>${d < 0 ? 'left' : 'right'}</b>. ${tail(d < 0 ? 'right' : 'left')}` });
+        }
+    } else {
+        legs.push({ lv: T, stay: true, pts: [[RX, 45], [RX, p.lane], [p.x, p.lane], [p.x, p.y]],
+            txt: `Level ${T}: you arrive top-right from the ramp down. <span class="pm-stay">STAY HERE</span> Drive <b>south</b> along the right lane, turn <b>right</b> into the ${aisle}, drive west. ${tail('right')}` });
+    }
+    return legs;
+}
+
+function legsOut(s, p) {
+    const T = s.floor, legs = [];
+    if (T === 1) {
+        legs.push({ lv: 1, pts: [[p.x, p.y], [p.x, p.lane], [RX, p.lane], [RX, BOT], [EX, BOT], [EX, H - 25]],
+            txt: 'Back out, drive <b>east</b> along the aisle to the right lane, go <b>south</b>, then <b>west</b> along the bottom lane to EXIT.' });
+        return legs;
+    }
+    legs.push({ lv: T, pts: [[p.x, p.y], [p.x, p.lane], [RX, p.lane], [RX, H - 25]],
+        txt: `Back out, drive <b>east</b> along the aisle to the right lane, then <b>south</b> to the RAMP DOWN (bottom-right).` });
+    for (let k = T - 1; k >= 1; k--) {
+        legs.push(k > 1
+            ? { lv: k, pts: [[RX, 45], [RX, H - 25]], txt: `Level ${k}: you arrive top-right. Keep going down the right lane to the next RAMP DOWN.` }
+            : { lv: 1, pts: [[RX, 45], [RX, BOT], [EX, BOT], [EX, H - 25]], txt: 'Level 1: you arrive top-right. Follow the right lane down, turn <b>west</b> along the bottom lane to EXIT.' });
+    }
+    return legs;
+}
+
+function route() {
+    const s = SPOTS.find(x => x.id === st.sel); if (!s) return [];
+    const p = pos(s); if (!p) return [];
+    return st.view === 'in' ? legsIn(s, p) : legsOut(s, p);
+}
+
+function svgLevel(lv) {
+    const road = (a, b, c, d) => `<path class="pm-road" d="M${a},${b} L${c},${d}"/>`;
+    let o = '<rect x="8" y="8" width="784" height="344" rx="26" fill="#e2e8f0"/>';
+    o += road(LX, 45, LX, BOT) + road(RX, 45, RX, BOT) + road(LX, BOT, RX, BOT) + road(LX, CL, RX, CL) + road(LX, BL, RX, BL) + road(EN, CL, EN, BOT);
+    o += '<rect x="378" y="22" width="44" height="76" rx="6" fill="#cbd5e1"/><text class="pm-lbl" x="400" y="64" text-anchor="middle">Lift</text>';
+    o += '<text class="pm-lbl" x="235" y="30" text-anchor="middle">A · Cars</text><text class="pm-lbl" x="565" y="30" text-anchor="middle">B · Cars</text>';
+    o += '<text class="pm-lbl" x="235" y="205" text-anchor="middle">C · Bikes</text><text class="pm-lbl" x="565" y="205" text-anchor="middle">D · Bikes</text>';
+    o += `<text class="pm-lbl" x="${LX}" y="28" text-anchor="middle">▲ UP${lv < 3 ? ' to L' + (lv + 1) : ''}</text>`;
+    if (lv > 1) o += `<text class="pm-lbl" x="${LX}" y="${H - 14}" text-anchor="middle">from L${lv - 1}</text>`;
+    if (lv < 3) o += `<text class="pm-lbl" x="${RX}" y="28" text-anchor="middle">from L${lv + 1}</text>`;
+    o += lv > 1 ? `<text class="pm-lbl" x="${RX}" y="${H - 14}" text-anchor="middle">▼ DOWN to L${lv - 1}</text>`
+                : `<text class="pm-lbl" x="${EN}" y="${H - 8}" text-anchor="middle">ENTRY</text><text class="pm-lbl" x="${EX}" y="${H - 8}" text-anchor="middle">EXIT</text>`;
+    for (const s of SPOTS) {
+        if (s.floor !== lv) continue; const p = pos(s); if (!p) continue;
+        const cls = ['pm-spot', s.mine ? 'mine' : s.status, s.id === st.sel ? 'sel' : ''].join(' ');
+        const h = p.car ? 38 : 32, w = p.car ? 25 : 14;
+        o += `<rect class="${cls}" data-id="${s.id}" x="${p.x - w / 2}" y="${p.y - h / 2}" width="${w}" height="${h}" rx="3"><title>${s.number} · ${s.status}</title></rect>`;
+    }
+    for (const l of route()) if (l.lv === lv) {
+        o += `<path class="pm-route" d="M${l.pts.map(q => q.join(',')).join(' L')}"/>`;
+        o += `<circle cx="${l.pts[0][0]}" cy="${l.pts[0][1]}" r="7" fill="#7c3aed"/>`;
+    }
+    return o;
+}
+
+function render() {
+    $('pm-svg').innerHTML = svgLevel(st.lv);
+    $('pm-tabs').innerHTML = [1, 2, 3].map(l => {
+        const free = t => SPOTS.filter(s => s.floor === l && s.type === t && s.status === 'free').length;
+        return `<li class="nav-item"><a href="#" class="nav-link ${l === st.lv ? 'active' : ''}" data-l="${l}">Level ${l} <small>(${free('4W')} 🚗 / ${free('2W')} 🏍️ free)</small></a></li>`;
+    }).join('');
+    document.querySelectorAll('#pm-veh button').forEach(b => b.classList.toggle('active', b.dataset.v === st.veh));
+    document.querySelectorAll('#pm-view button').forEach(b => b.classList.toggle('active', b.dataset.w === st.view));
+    const s = SPOTS.find(x => x.id === st.sel);
+    $('pm-mode').style.display = (st.view === 'in' && s && s.floor < 3) ? '' : 'none';
+    if (!s) { $('pm-info').innerHTML = 'No spot selected.'; $('pm-steps').innerHTML = ''; return; }
+    const ok = s.status === 'free';
+    $('pm-info').innerHTML = `<div class="fw-bold fs-5">${s.number}</div><div>Level ${s.floor} · ${s.type === '4W' ? 'Car' : 'Bike'} · <b>${s.mine ? 'your spot' : s.status}</b></div>` +
+        (ok ? (typeOk(s)
+            ? `<div class="d-flex gap-2 mt-2"><select id="pm-hours" class="form-select form-select-sm w-auto"><option value="">No time limit</option><option value="1">1 hour</option><option value="2">2 hours</option><option value="4">4 hours</option><option value="8">8 hours</option></select><button class="btn btn-success btn-sm" id="pm-park">🅿️ Park here now</button></div>`
+            : `<div class="alert alert-warning small mt-2 mb-0">This is a ${s.type === '4W' ? 'car' : 'bike'} spot, but your vehicle is a ${MYVEH}. Pick a ${MYVEH} spot instead.</div>`) : '');
+    const legs = route(); let n = 0;
+    $('pm-steps').innerHTML = legs.map(l => `<div class="pm-step p-2 rounded ${l.lv === st.lv ? 'on' : ''}" data-l="${l.lv}"><span class="badge bg-secondary me-1">${++n}</span><b>Level ${l.lv}</b><div class="small">${l.txt}</div></div>`).join('');
+}
+
+function select(id) { st.sel = id; const s = SPOTS.find(x => x.id === id); if (s) st.lv = (st.view === 'in' && st.mode === 'up' && s.floor > 1) ? 1 : s.floor; render(); }
+
+document.addEventListener('click', e => {
+    if (e.target.id === 'pm-park') { const h = $('pm-hours').value; location.href = `/park/${st.sel}` + (h ? `?hours=${h}` : ''); return; }
+    const sp = e.target.closest('.pm-spot'), tab = e.target.closest('[data-l]'), v = e.target.closest('#pm-veh button'), w = e.target.closest('#pm-view button');
+    if (sp) select(+sp.dataset.id);
+    else if (tab) { e.preventDefault(); st.lv = +tab.dataset.l; render(); }
+    else if (v) { st.veh = v.dataset.v; render(); }
+    else if (w) { st.view = w.dataset.w; const s = SPOTS.find(x => x.id === st.sel); if (s) st.lv = (st.view === 'in' && st.mode === 'up' && s.floor > 1) ? 1 : s.floor; render(); }
+});
+$('pm-mode').addEventListener('change', e => { st.mode = e.target.value; select(st.sel); });
+$('pm-suggest').addEventListener('click', () => {
+    const t = st.veh === 'car' ? '4W' : '2W'; st.view = 'in';
+    let best = null, bd = 1e9;
+    for (const s of SPOTS) { if (s.type !== t || s.status !== 'free') continue; const p = pos(s); if (!p) continue;
+        const d = dist(legsIn(s, p).flatMap(l => l.pts)); if (d < bd) { bd = d; best = s; } }
+    if (best) select(best.id); else $('pm-info').innerHTML = 'No free spot of this type right now.';
+});
+
+async function refresh() {
+    try { const r = await fetch('/park-map/data'); if (r.ok) { SPOTS.splice(0, SPOTS.length, ...await r.json()); render(); } } catch (e) {}
+}
+setInterval(refresh, 20000);
+render();
+</script>
+{% endblock %}
